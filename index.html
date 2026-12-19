@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>White Elephant Draw</title>
+<style>
+  *{box-sizing:border-box;margin:0}
+  html,body{height:100%}
+  body{font-family:-apple-system,system-ui,sans-serif;background:#0f3d2e;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center;-webkit-user-select:none;user-select:none}
+  .count{font-size:18px;opacity:.75;margin-bottom:32px}
+  .num{font-size:180px;font-weight:800;line-height:1;margin-bottom:40px;color:#ffd66b}
+  .label{font-size:20px;opacity:.8;margin-bottom:8px}
+  button{font:inherit;font-size:22px;font-weight:700;border:0;border-radius:18px;padding:22px 40px;width:100%;max-width:340px;background:#ffd66b;color:#0f3d2e}
+  button.ghost{background:transparent;color:#fff;opacity:.55;font-size:15px;font-weight:500;padding:14px;margin-top:28px}
+  .hidden{display:none}
+  .order{font-size:20px;line-height:1.7;margin-bottom:24px}
+  input{font:inherit;font-size:28px;width:120px;text-align:center;border-radius:12px;border:0;padding:10px;margin:16px 0 24px}
+</style>
+</head>
+<body>
+<div id="setup">
+  <div class="label">How many people?</div>
+  <input id="n" type="number" inputmode="numeric" min="2" max="200" value="14">
+  <button id="start">Start</button>
+</div>
+
+<div id="ready" class="hidden">
+  <div class="count" id="count"></div>
+  <button id="draw">Tap to draw</button>
+  <button class="ghost" id="reset">Start over</button>
+</div>
+
+<div id="show" class="hidden">
+  <div class="label">Your number</div>
+  <div class="num" id="num"></div>
+  <button id="hide">Got it. Hide &amp; pass</button>
+</div>
+
+<div id="done" class="hidden">
+  <div class="label" style="margin-bottom:24px">All numbers drawn</div>
+  <button id="again">New draw</button>
+</div>
+
+<script>
+const K='we-draw-v1';
+const $=id=>document.getElementById(id);
+let s=JSON.parse(localStorage.getItem(K)||'null');
+function save(){localStorage.setItem(K,JSON.stringify(s))}
+function shuffle(n){
+  const a=Array.from({length:n},(_,i)=>i+1);
+  for(let i=n-1;i>0;i--){
+    const r=new Uint32Array(1);crypto.getRandomValues(r);
+    const j=r[0]%(i+1);[a[i],a[j]]=[a[j],a[i]];
+  }
+  return a;
+}
+function view(v){['setup','ready','show','done'].forEach(x=>$(x).classList.toggle('hidden',x!==v))}
+function render(){
+  if(!s){view('setup');return}
+  if(s.pool.length===0){view('done');return}
+  $('count').textContent=s.pool.length+' of '+s.n+' left';
+  view('ready');
+}
+$('start').onclick=()=>{
+  const n=Math.max(2,Math.min(200,parseInt($('n').value,10)||14));
+  s={n,pool:shuffle(n)};save();render();
+};
+$('draw').onclick=()=>{
+  const v=s.pool.pop();save();
+  $('num').textContent=v;view('show');
+};
+$('hide').onclick=()=>{$('num').textContent='';render()};
+function reset(){if(confirm('Start over? Current draw will be lost.')){s=null;localStorage.removeItem(K);render()}}
+$('reset').onclick=reset;
+$('again').onclick=reset;
+render();
+</script>
+</body>
+</html>
